@@ -182,7 +182,7 @@ function navLabel(l) {
 function navBar(prev, next, pos, total, label, cls = "") {
   const btn = (x, dir) => x
     ? `<a class="ln-btn ${dir}" href="${x.href}" aria-label="${dir === "prev" ? "Previous" : "Next"}: ${esc(x.full)}">
-        ${dir === "prev" ? icon.back : ""}<span><small>${dir === "prev" ? "Previous" : "Next"}</small><span class="ln-label">${esc(x.short)}</span></span>${dir === "next" ? icon.fwd : ""}</a>`
+        ${dir === "prev" ? icon.back : ""}<span><small>${dir === "prev" ? 'Prev<span class="ious">ious</span>' : "Next"}</small><span class="ln-label">${esc(x.short)}</span></span>${dir === "next" ? icon.fwd : ""}</a>`
     : `<span class="ln-btn ${dir} off" aria-hidden="true"></span>`;
   return `<nav class="letter-nav ${cls}" aria-label="${esc(label)}">${btn(prev, "prev")}
     <span class="ln-pos">${pos} of ${total}</span>${btn(next, "next")}</nav>`;
@@ -202,8 +202,8 @@ function topicOrder() {
 const TOPIC_SHORT = {
   value: "Price vs. value", arbitrage: "Work-outs", temperament: "Temperament", managers: "Managers & culture",
   compounding: "Compounding", yardsticks: "Measuring results", incentives: "Incentives", risk: "Debt & risk",
-  moats: "Moats", competence: "Circle of competence", accounting: "Honest accounting", acquisitions: "Acquisitions",
-  mistakes: "Owning mistakes", costs: "Fees & index funds", capital: "Capital allocation", buybacks: "Buybacks & dividends",
+  moats: "Moats", competence: "Competence", accounting: "Honest accounting", acquisitions: "Acquisitions",
+  mistakes: "Owning mistakes", costs: "Fees & index funds", capital: "Capital allocation", buybacks: "Buybacks",
   insurance: "Insurance & float", america: "Betting on America", life: "Life & character", inflation: "Inflation & taxes",
 };
 
