@@ -192,16 +192,13 @@ body.reading.has-letter-nav { padding-bottom: calc(var(--navbar-h) + 12px + env(
 }
 .ln-btn.next { justify-content: flex-end; text-align: right; background: var(--accent); color: var(--accent-ink); }
 .ln-btn.off { visibility: hidden; }
-.ln-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ln-label { display: inline; }
-.ln-btn small { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .75; margin-right: 6px; }
-.letter-nav.topics small { display: none; }
+.ln-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .letter-nav.topics .ln-btn { font-size: 13.5px; }
 .ln-btn svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ln-btn:active { transform: scale(.98); }
 .ln-pos { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (min-width: 700px) { .letter-nav { padding-inline: calc(50% - 360px); } }
-@media (max-width: 374px) { .ln-btn .ious { display: none; } .ln-btn { padding: 0 8px; } }
+@media (max-width: 374px) { .ln-btn { padding: 0 8px; } }
 
 /* ---------- reader ---------- */
 .progress { position: fixed; top: calc(var(--topbar-h) + env(safe-area-inset-top)); left: 0; height: 3px; background: var(--accent); width: 0; z-index: 21; transition: width .1s linear; }
