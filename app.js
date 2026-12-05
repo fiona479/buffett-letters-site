@@ -3,6 +3,7 @@
 /* Principle topics: every summary principle is tagged with one of these. */
 const TOPICS = {
   value:        ["Price vs. value", "Paying less than a business is worth: intrinsic value, bargains and margin of safety."],
+  arbitrage:    ["Work-outs & arbitrage", "Profiting from announced mergers, sales and liquidations, not from the market."],
   temperament:  ["Temperament & market moods", "Mr. Market, fear and greed, and why forecasting is futile."],
   managers:     ["Great managers & culture", "Finding able, honest people and letting them run their businesses."],
   compounding:  ["Compounding & patience", "Why time, retained earnings and holding great businesses do the heavy lifting."],
@@ -88,6 +89,8 @@ async function loadLock() {
 async function openCatalog() {
   state.catalog = JSON.parse(await decrypt(state.key, state.lockfile.data));
   state.letters = state.catalog.letters;
+  state.explainers = {};
+  (state.catalog.principles || []).forEach((e) => { state.explainers[e.tag] = e; });
   state.letters.forEach((l, i) => {
     l.index = i;
     state.byId[l.id] = l;
@@ -343,27 +346,59 @@ function viewLock() {
 }
 
 /* ---------- principles ---------- */
+const letterLabel = (l) => l.series === "berkshire" ? `${l.year} letter` : l.series === "final" ? `${l.title}, ${l.date}` : `Partnership letter, ${l.date}`;
+
 function viewPrinciples() {
   setNav("principles");
   const counts = {};
   state.letters.forEach((l) => l.principles.forEach((p) => { counts[p.tag] = (counts[p.tag] || 0) + 1; }));
   const keys = TOPIC_KEYS.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
   render(`<section class="hero"><p class="eyebrow">${keys.length} themes</p>
-    <h1>The principles, across seventy years</h1>
-    <p class="lede">Each theme collects every lesson on that topic from the letters, in order, with the example Buffett used.</p></section>
-    <div class="p-index">${keys.map((k) => `<a class="card" href="#/principle/${k}" style="--h:${hue(k)}">
-      <h3><span class="dot"></span>${esc(TOPICS[k][0])}</h3><span class="count">${counts[k] || 0}</span><p>${esc(TOPICS[k][1])}</p></a>`).join("")}</div>`,
+    <h1>The principles, explained</h1>
+    <p class="lede">Each theme explains the idea in plain English, works through a simple example, shows how Buffett used it in his letters, and collects every related lesson in order.</p></section>
+    <div class="p-index">${keys.map((k) => {
+      const ex = state.explainers[k];
+      return `<a class="card" href="#/principle/${k}" style="--h:${hue(k)}">
+        <h3><span class="dot"></span>${esc(TOPICS[k][0])}</h3><span class="count">${counts[k] || 0} lessons</span>
+        <p>${esc(ex ? ex.short : TOPICS[k][1])}</p>
+        <span class="more">Read the explainer →</span></a>`;
+    }).join("")}</div>`,
   { title: "Principles" });
 }
 
 function viewPrinciple(tag) {
   if (!TOPICS[tag]) return viewMissing();
   setNav("principles");
+  const ex = state.explainers[tag];
   const items = state.letters.flatMap((l) => l.principles.filter((p) => p.tag === tag).map((p) => ({ p, l })));
+  const span = items.length ? `${items[0].l.year}–${items[items.length - 1].l.year}` : "";
+  let body = "";
+  if (ex) {
+    const illus = ex.illustration ? `<div class="illus"><p class="illus-label">${esc(ex.illustration.title)}</p>
+        <ol>${ex.illustration.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol></div>` : "";
+    const examples = ex.examples.map((e) => {
+      const l = state.byId[e.id];
+      return `<article class="card ex-card">
+        <a class="ex-src" href="#/letter/${e.id}">${esc(l ? letterLabel(l) : e.id)} →</a>
+        <p>${esc(e.text)}</p>
+        ${e.quote ? `<blockquote><p>“${esc(e.quote)}”</p></blockquote>` : ""}
+      </article>`;
+    }).join("");
+    body = `
+      <section class="section explainer"><h2>The idea</h2><p>${esc(ex.idea)}</p></section>
+      <section class="section explainer"><h2>How it works</h2><p>${esc(ex.how)}</p>${illus}</section>
+      <section class="section"><h2>In the letters</h2><div class="ex-list">${examples}</div></section>
+      <section class="section explainer"><h2>Where it can go wrong</h2><p>${esc(ex.risks)}</p></section>
+      ${ex.evolution ? `<section class="section explainer"><h2>How his thinking changed</h2><p>${esc(ex.evolution)}</p></section>` : ""}
+      <aside class="takeaway"><b>The takeaway</b><p>${esc(ex.takeaway)}</p></aside>`;
+  }
   render(`<a class="backlink" href="#/principles">${icon.back}All principles</a>
-    <header class="l-head"><p class="eyebrow">${items.length} lessons · ${items[0]?.l.year}–${items[items.length - 1]?.l.year}</p>
-    <h1>${esc(TOPICS[tag][0])}</h1><p class="lede">${esc(TOPICS[tag][1])}</p></header>
-    <div class="timeline">${items.map(({ p, l }) => `<div><p class="yr-tag">${esc(l.series === "berkshire" ? l.year : l.date)}</p>${principleCard(p, l, true)}</div>`).join("")}</div>`,
+    <header class="l-head"><p class="eyebrow">${items.length} lessons · ${span}</p>
+    <h1>${esc(TOPICS[tag][0])}</h1><p class="lede">${esc(ex ? ex.short : TOPICS[tag][1])}</p></header>
+    ${body}
+    <section class="section"><h2>Every lesson on this theme</h2>
+    <p class="stats-note" style="margin:-4px 0 12px">${items.length} lessons from the letters, in order.</p>
+    <div class="timeline">${items.map(({ p, l }) => `<div><p class="yr-tag">${esc(l.series === "berkshire" ? l.year : l.date)}</p>${principleCard(p, l, true)}</div>`).join("")}</div></section>`,
   { title: TOPICS[tag][0] });
 }
 

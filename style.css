@@ -208,6 +208,22 @@ blockquote.pull footer { margin-top: 10px; font-size: 13px; color: var(--ink-3);
 .p-index .count { color: var(--ink-3); font-size: 13px; font-weight: 700; align-self: center; }
 .p-index .dot { width: 10px; height: 10px; border-radius: 50%; background: hsl(var(--h, 160) 45% 45%); flex: none; }
 .timeline { display: grid; gap: 12px; }
+.p-index .more { grid-column: 1 / -1; margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--accent); }
+.explainer p { margin: 0; font: 400 17.5px/1.62 var(--serif); text-wrap: pretty; }
+.illus { margin-top: 16px; padding: 14px 16px 6px; border-radius: var(--radius); border: 1.5px dashed var(--line); background: var(--surface); }
+.illus-label { margin: 0 0 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.illus ol { margin: 0; padding-left: 1.3em; }
+.illus li { margin: 0 0 10px; text-wrap: pretty; }
+.illus li::marker { color: var(--gold); font-weight: 700; }
+.ex-list { display: grid; gap: 12px; }
+.ex-card { padding: 16px; }
+.ex-card .ex-src { display: inline-block; font-weight: 700; font-size: 13.5px; text-decoration: none; margin-bottom: 6px; }
+.ex-card > p { margin: 0; text-wrap: pretty; }
+.ex-card blockquote { margin: 12px 0 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--gold); }
+.ex-card blockquote p { margin: 0; font: italic 400 16.5px/1.55 var(--serif); color: var(--ink); text-wrap: pretty; }
+.takeaway { margin-top: 26px; padding: 16px 18px; border-radius: var(--radius); background: var(--accent-soft); }
+.takeaway b { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.takeaway p { margin: 0; font: 600 17.5px/1.5 var(--serif); text-wrap: pretty; }
 .timeline .yr-tag { font: 700 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
 
 /* ---------- about ---------- */
@@ -230,7 +246,7 @@ blockquote.pull footer { margin-top: 10px; font-size: 13px; color: var(--ink-3);
   .letter-text { font-size: 11pt; max-width: none; }
   p, li, blockquote { orphans: 3; widows: 3; }
   h1, h2, h3 { break-after: avoid; }
-  .pcard, .table-wrap, blockquote, .stat { break-inside: avoid; }
+  .pcard, .table-wrap, blockquote, .stat, .ex-card, .illus, .takeaway { break-inside: avoid; }
   .table-wrap { overflow: visible; }
   .table-wrap pre { font-size: 7.5pt; width: auto; white-space: pre; }
 }
