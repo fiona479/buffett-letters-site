@@ -43,6 +43,7 @@ const state = { catalog: null, letters: [], byId: {}, era: "all", query: "", key
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const icon = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
   book: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>',
   ext: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -75,6 +76,7 @@ function setNav(name) {
 
 function render(html, opts = {}) {
   document.body.classList.toggle("reading", !!opts.reading);
+  document.body.classList.toggle("has-letter-nav", !!opts.letterNav);
   $main.innerHTML = html;
   document.title = opts.title ? `${opts.title} · Buffett's Letters` : "Buffett's Letters";
   if (!opts.keepScroll) window.scrollTo(0, 0);
@@ -169,6 +171,49 @@ function statsBlock(l) {
   return `<div class="stats">${cells}</div><p class="stats-note">${esc(note)}</p>`;
 }
 
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+function navLabel(l) {
+  if (l.series === "berkshire") return String(l.year);
+  const m = l.date.match(/^([A-Z][a-z]+)\b/);
+  return m && MONTHS.includes(m[1].slice(0, 3)) ? `${m[1].slice(0, 3)} ${l.year}` : String(l.year);
+}
+
+/* Always-visible previous / next bar at the bottom of the screen. */
+function navBar(prev, next, pos, total, label, cls = "") {
+  const btn = (x, dir) => x
+    ? `<a class="ln-btn ${dir}" href="${x.href}" aria-label="${dir === "prev" ? "Previous" : "Next"}: ${esc(x.full)}">
+        ${dir === "prev" ? icon.back : ""}<span><small>${dir === "prev" ? "Previous" : "Next"}</small><span class="ln-label">${esc(x.short)}</span></span>${dir === "next" ? icon.fwd : ""}</a>`
+    : `<span class="ln-btn ${dir} off" aria-hidden="true"></span>`;
+  return `<nav class="letter-nav ${cls}" aria-label="${esc(label)}">${btn(prev, "prev")}
+    <span class="ln-pos">${pos} of ${total}</span>${btn(next, "next")}</nav>`;
+}
+
+function letterNav(l, suffix = "") {
+  const item = (x) => x && { href: `#/letter/${x.id}${suffix}`, short: navLabel(x), full: shortTitle(x) };
+  return navBar(item(state.letters[l.index - 1]), item(state.letters[l.index + 1]), l.index + 1, state.letters.length, "Move between letters");
+}
+
+function topicOrder() {
+  const counts = {};
+  state.letters.forEach((l) => l.principles.forEach((p) => { counts[p.tag] = (counts[p.tag] || 0) + 1; }));
+  return { counts, keys: TOPIC_KEYS.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0)) };
+}
+
+const TOPIC_SHORT = {
+  value: "Price vs. value", arbitrage: "Work-outs", temperament: "Temperament", managers: "Managers & culture",
+  compounding: "Compounding", yardsticks: "Measuring results", incentives: "Incentives", risk: "Debt & risk",
+  moats: "Moats", competence: "Circle of competence", accounting: "Honest accounting", acquisitions: "Acquisitions",
+  mistakes: "Owning mistakes", costs: "Fees & index funds", capital: "Capital allocation", buybacks: "Buybacks & dividends",
+  insurance: "Insurance & float", america: "Betting on America", life: "Life & character", inflation: "Inflation & taxes",
+};
+
+function principleNav(tag) {
+  const { keys } = topicOrder();
+  const i = keys.indexOf(tag);
+  const item = (k) => k && { href: `#/principle/${k}`, short: TOPIC_SHORT[k] || TOPICS[k][0], full: TOPICS[k][0] };
+  return navBar(item(keys[i - 1]), item(keys[i + 1]), i + 1, keys.length, "Move between principles", "topics");
+}
+
 function pager(l, suffix = "") {
   const prev = state.letters[l.index - 1], next = state.letters[l.index + 1];
   const a = (x, cls, lab) => x ? `<a class="card ${cls}" href="#/letter/${x.id}${suffix}"><small>${lab}</small><span>${esc(shortTitle(x))}</span></a>` : "<span></span>";
@@ -213,7 +258,8 @@ function viewLetter(id) {
     <section class="section"><h2>Key principles</h2><div class="principles">${l.principles.map((p) => principleCard(p, l)).join("")}</div></section>
     <section class="section"><h2>In his words</h2><blockquote class="pull"><p>“${esc(l.quote)}”</p><footer>${esc(l.series === "berkshire" ? l.title : l.date)}</footer></blockquote></section>
     <div class="actions"><a class="btn primary" href="#/letter/${l.id}/read">${icon.book}Read the full letter</a>${source}</div>
-    ${pager(l)}`, { title: shortTitle(l) });
+    ${pager(l)}
+    ${letterNav(l)}`, { title: shortTitle(l), letterNav: true });
 }
 
 /* ---------- reader ---------- */
@@ -270,7 +316,8 @@ async function viewRead(id) {
     </div>
     <article class="letter-text" id="text"><p class="loading">Opening the letter…</p></article>
     ${pager(l, "/read")}
-    <div class="progress" id="progress"></div>`, { title: shortTitle(l), reading: true });
+    ${letterNav(l, "/read")}
+    <div class="progress" id="progress"></div>`, { title: shortTitle(l), reading: true, letterNav: true });
   document.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => {
     const cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--reader-fs")) || 18;
     const next = Math.min(26, Math.max(14, cur + Number(b.dataset.fs)));
@@ -350,9 +397,7 @@ const letterLabel = (l) => l.series === "berkshire" ? `${l.year} letter` : l.ser
 
 function viewPrinciples() {
   setNav("principles");
-  const counts = {};
-  state.letters.forEach((l) => l.principles.forEach((p) => { counts[p.tag] = (counts[p.tag] || 0) + 1; }));
-  const keys = TOPIC_KEYS.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
+  const { counts, keys } = topicOrder();
   render(`<section class="hero"><p class="eyebrow">${keys.length} themes</p>
     <h1>The principles, explained</h1>
     <p class="lede">Each theme explains the idea in plain English, works through a simple example, shows how Buffett used it in his letters, and collects every related lesson in order.</p></section>
@@ -398,8 +443,9 @@ function viewPrinciple(tag) {
     ${body}
     <section class="section"><h2>Every lesson on this theme</h2>
     <p class="stats-note" style="margin:-4px 0 12px">${items.length} lessons from the letters, in order.</p>
-    <div class="timeline">${items.map(({ p, l }) => `<div><p class="yr-tag">${esc(l.series === "berkshire" ? l.year : l.date)}</p>${principleCard(p, l, true)}</div>`).join("")}</div></section>`,
-  { title: TOPICS[tag][0] });
+    <div class="timeline">${items.map(({ p, l }) => `<div><p class="yr-tag">${esc(l.series === "berkshire" ? l.year : l.date)}</p>${principleCard(p, l, true)}</div>`).join("")}</div></section>
+    ${principleNav(tag)}`,
+  { title: TOPICS[tag][0], letterNav: true });
 }
 
 /* ---------- about ---------- */
@@ -456,6 +502,11 @@ async function route() {
   viewMissing();
 }
 addEventListener("hashchange", route);
+addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || /input|textarea/i.test(e.target.tagName)) return;
+  const btn = e.key === "ArrowLeft" ? document.querySelector(".ln-btn.prev[href]") : e.key === "ArrowRight" ? document.querySelector(".ln-btn.next[href]") : null;
+  if (btn) location.hash = btn.getAttribute("href");
+});
 route();
 
 /* theme toggle: dark by default; the choice is remembered */
