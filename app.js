@@ -84,7 +84,7 @@ function render(html, opts = {}) {
 
 /* ---------- data ---------- */
 async function loadLock() {
-  const res = await fetch("data/catalog.json", { cache: "no-cache" });
+  const res = await fetch("data/catalog.json", { cache: "no-store" });
   state.lockfile = await res.json();
 }
 
@@ -326,7 +326,7 @@ async function viewRead(id) {
   }));
   try {
     if (!state.textCache[id]) {
-      const res = await fetch(`data/text/${id}.txt`);
+      const res = await fetch(`data/text/${id}.txt?v=${state.lockfile.build || ""}`);
       state.textCache[id] = JSON.parse(await decrypt(state.key, await res.text()));
     }
   } catch (e) {
