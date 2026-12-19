@@ -38,6 +38,22 @@ const ERAS = [
 
 const $main = document.getElementById("main");
 const state = { catalog: null, letters: [], byId: {}, era: "all", query: "", key: null, textCache: {} };
+// Older cached HTML may not have the new audio script yet; keep reading usable.
+const narration = typeof LibraryAudio !== "undefined" ? new LibraryAudio(async (file) => {
+  const key = state.key;
+  if (!key || !/^[a-f0-9]{64}\.txt$/.test(file)) throw new Error("Audio unavailable");
+  const res = await fetch(`data/audio/${file}?v=${state.lockfile.build}`);
+  if (!res.ok) throw new Error("Audio unavailable");
+  return new Blob([await decryptBytes(key, await res.text())], { type: "audio/mpeg" });
+}) : { button: () => "", bind() {}, close() {} };
+
+function audioKey() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  if (!parts.length) return "home";
+  if (parts[0] === "letter") return `${parts[2] === "read" ? "letter" : "summary"}:${parts[1]}`;
+  if (parts[0] === "principle") return `principle:${parts[1]}`;
+  return parts[0];
+}
 
 /* ---------- helpers ---------- */
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -78,6 +94,14 @@ function render(html, opts = {}) {
   document.body.classList.toggle("reading", !!opts.reading);
   document.body.classList.toggle("has-letter-nav", !!opts.letterNav);
   $main.innerHTML = html;
+  if (state.catalog) {
+    const button = narration.button(audioKey());
+    if (button) {
+      const heading = $main.querySelector(".l-head, .hero, .prose h1");
+      if (heading) heading.insertAdjacentHTML("afterend", `<div class="listen-action">${button}</div>`);
+      narration.bind($main);
+    }
+  }
   document.title = opts.title ? `${opts.title} · Buffett's Letters` : "Buffett's Letters";
   if (!opts.keepScroll) window.scrollTo(0, 0);
 }
@@ -90,6 +114,7 @@ async function loadLock() {
 
 async function openCatalog() {
   state.catalog = JSON.parse(await decrypt(state.key, state.lockfile.data));
+  narration.tracks = state.catalog.audio?.tracks || {};
   state.letters = state.catalog.letters;
   state.explainers = {};
   (state.catalog.principles || []).forEach((e) => { state.explainers[e.tag] = e; });
@@ -273,10 +298,14 @@ async function deriveKey(pass) {
 }
 
 async function decrypt(key, text) {
+  return new TextDecoder().decode(await decryptBytes(key, text));
+}
+
+async function decryptBytes(key, text) {
   const raw = b64(text.trim());
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12));
   const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return new Response(stream).text();
+  return new Response(stream).arrayBuffer();
 }
 
 async function unlock(pass) {
@@ -472,6 +501,7 @@ function viewAbout() {
     <li>Add this site to your home screen to open it like an app.</li></ul>
   </section>`, { title: "About" });
   document.getElementById("forget")?.addEventListener("click", () => {
+    narration.close(); narration.tracks = {};
     localStorage.removeItem("bl-pass"); state.key = null; state.catalog = null; state.textCache = {}; location.hash = "#/"; route();
   });
 }
@@ -503,7 +533,7 @@ async function route() {
 }
 addEventListener("hashchange", route);
 addEventListener("keydown", (e) => {
-  if (e.altKey || e.ctrlKey || e.metaKey || /input|textarea/i.test(e.target.tagName)) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || /input|textarea|select|button|audio/i.test(e.target.tagName) || e.target.closest(".audio-player")) return;
   const btn = e.key === "ArrowLeft" ? document.querySelector(".ln-btn.prev[href]") : e.key === "ArrowRight" ? document.querySelector(".ln-btn.next[href]") : null;
   if (btn) location.hash = btn.getAttribute("href");
 });
